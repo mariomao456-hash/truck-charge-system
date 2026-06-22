@@ -9,7 +9,9 @@ mkdir -p prisma/backups
 cp prisma/dev.db "prisma/backups/dev.db.$(date +%Y%m%d-%H%M)"
 
 echo "==> 拉取代码"
-git pull
+git fetch origin
+git branch --set-upstream-to=origin/master master 2>/dev/null || true
+git pull origin master
 
 echo "==> 安装依赖"
 npm install
