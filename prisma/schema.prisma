@@ -1,0 +1,150 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum OrganizationStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum VehicleStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum DriverStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  DRIVER
+  FINANCE
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum PaymentMethod {
+  WECHAT
+  ALIPAY
+  CASH
+  CORPORATE
+  OTHER
+}
+
+model Organization {
+  id            String             @id @default(cuid())
+  name          String
+  contactName   String?
+  contactPhone  String?
+  status        OrganizationStatus @default(ACTIVE)
+  createdAt     DateTime           @default(now())
+  users         User[]
+  drivers       Driver[]
+  vehicles      Vehicle[]
+  chargeRecords ChargeRecord[]
+}
+
+model Vehicle {
+  id             String          @id @default(cuid())
+  organizationId String
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  plateNumber    String
+  model          String
+  fleet          String
+  status         VehicleStatus   @default(ACTIVE)
+  createdAt      DateTime        @default(now())
+  chargeRecords  ChargeRecord[]
+  driverVehicles DriverVehicle[]
+
+  @@unique([organizationId, plateNumber])
+}
+
+model Driver {
+  id             String          @id @default(cuid())
+  organizationId String
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  phone          String
+  fleet          String
+  status         DriverStatus    @default(ACTIVE)
+  createdAt      DateTime        @default(now())
+  chargeRecords  ChargeRecord[]
+  driverVehicles DriverVehicle[]
+  user           User?
+
+  @@unique([organizationId, phone])
+}
+
+model DriverVehicle {
+  id        String   @id @default(cuid())
+  driverId  String
+  vehicleId String
+  driver    Driver   @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  vehicle   Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([driverId, vehicleId])
+}
+
+model User {
+  id              String         @id @default(cuid())
+  organizationId  String?
+  organization    Organization?  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  account         String         @unique
+  password        String
+  displayPassword String?
+  role            UserRole
+  status          UserStatus     @default(ACTIVE)
+  driverId        String?        @unique
+  driver          Driver?        @relation(fields: [driverId], references: [id])
+  createdById     String?
+  createdAt       DateTime       @default(now())
+  reviewedRecords ChargeRecord[] @relation("Reviewer")
+  modifiedRecords ChargeRecord[] @relation("LastModifier")
+}
+
+model ChargeRecord {
+  id               String        @id @default(cuid())
+  organizationId   String
+  organization     Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  chargeDate       DateTime
+  vehicleId        String
+  vehicle          Vehicle       @relation(fields: [vehicleId], references: [id])
+  driverId         String
+  driver           Driver        @relation(fields: [driverId], references: [id])
+  stationName      String
+  kwh              Float
+  amount           Float
+  paymentMethod    PaymentMethod
+  receiptImages    String        @default("[]")
+  note             String?
+  reviewStatus     ReviewStatus  @default(PENDING)
+  rejectReason     String?
+  isPriceAlert     Boolean       @default(false)
+  isDuplicateAlert Boolean       @default(false)
+  reviewerId       String?
+  reviewer         User?         @relation("Reviewer", fields: [reviewerId], references: [id])
+  reviewedAt       DateTime?
+  correctionNote   String?
+  lastModifiedById String?
+  lastModifiedBy   User?         @relation("LastModifier", fields: [lastModifiedById], references: [id])
+  lastModifiedAt   DateTime?
+  createdAt        DateTime      @default(now())
+}

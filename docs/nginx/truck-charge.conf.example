@@ -1,0 +1,51 @@
+# Nginx config for truck-charge-system (production)
+# Path on server: /etc/nginx/sites-available/truck-charge
+#
+# After edit:
+#   sudo nginx -t && sudo systemctl reload nginx
+#
+# IMPORTANT: only ONE "location /uploads/" block — duplicates cause nginx -t to fail.
+
+server {
+    listen 80;
+    server_name truck.hddjxzl.com 203.195.202.157;
+
+    client_max_body_size 20M;
+
+    # Serve uploaded receipt images directly (Next.js prod may 404 runtime files)
+    location /uploads/ {
+        alias /var/www/truck-charge-system/public/uploads/;
+        expires 7d;
+        add_header Cache-Control "public";
+    }
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_cache_bypass $http_upgrade;
+    }
+}
+
+# --- HTTPS example (after certbot or Tencent SSL) ---
+# Certbot usually adds a second server { listen 443 ssl; ... } block automatically.
+# If configuring manually, add redirect:
+#
+# server {
+#     listen 80;
+#     server_name truck.hddjxzl.com;
+#     return 301 https://truck.hddjxzl.com$request_uri;
+# }
+#
+# server {
+#     listen 443 ssl;
+#     server_name truck.hddjxzl.com;
+#     ssl_certificate     /etc/nginx/ssl/truck.hddjxzl.com.crt;
+#     ssl_certificate_key /etc/nginx/ssl/truck.hddjxzl.com.key;
+#     ... same location /uploads/ and location / blocks ...
+# }
