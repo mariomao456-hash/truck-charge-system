@@ -17,12 +17,6 @@ type ApiResponse<T> = {
 
 import { SiteHeader } from "@/components/site-header";
 
-const demoAccounts = [
-  { role: "管理员", account: "admin", password: "admin123" },
-  { role: "财务", account: "finance", password: "finance123" },
-  { role: "司机", account: "13800001111", password: "driver123" },
-];
-
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -85,12 +79,6 @@ function LoginForm() {
     await performLogin(saved.account, saved.password);
   }
 
-  function fillDemo(demo: (typeof demoAccounts)[number]) {
-    setAccount(demo.account);
-    setPassword(demo.password);
-    setError("");
-  }
-
   function handleRemoveSaved(targetAccount: string) {
     setSavedAccounts(removeSavedLoginAccount(targetAccount));
     if (account === targetAccount) {
@@ -98,8 +86,7 @@ function LoginForm() {
     }
   }
 
-  return (
-    <div className="mx-auto mt-8 grid max-w-4xl gap-6 lg:grid-cols-[1fr_360px]">
+  const loginForm = (
       <form onSubmit={handleSubmit} className="card card-body">
         <h3 className="text-lg font-semibold text-zinc-900">账号登录</h3>
         <p className="mt-1 text-sm text-zinc-500">
@@ -150,73 +137,63 @@ function LoginForm() {
           {submitting && !quickLoginAccount ? "登录中..." : "登录"}
         </button>
       </form>
+  );
 
-      <aside className="space-y-4">
-        {savedAccounts.length > 0 ? (
-          <div className="card card-body h-fit">
-            <h3 className="text-sm font-semibold text-zinc-900">快捷登录</h3>
-            <p className="mt-1 text-xs text-zinc-500">
-              点击账号一键登录，仅保存在本机浏览器（最多 10 个）
-            </p>
-            <div className="mt-4 space-y-2">
-              {savedAccounts.map((saved) => {
-                const isLoading =
-                  submitting && quickLoginAccount === saved.account;
+  const quickLoginPanel =
+    savedAccounts.length > 0 ? (
+      <aside className="card card-body h-fit">
+        <h3 className="text-sm font-semibold text-zinc-900">快捷登录</h3>
+        <p className="mt-1 text-xs text-zinc-500">
+          点击账号一键登录，仅保存在本机浏览器（最多 10 个）
+        </p>
+        <div className="mt-4 space-y-2">
+          {savedAccounts.map((saved) => {
+            const isLoading = submitting && quickLoginAccount === saved.account;
 
-                return (
-                  <div
-                    key={saved.account}
-                    className="flex items-stretch gap-2 rounded-xl border border-zinc-200 bg-white"
-                  >
-                    <button
-                      type="button"
-                      disabled={submitting}
-                      onClick={() => void handleQuickLogin(saved)}
-                      className="min-w-0 flex-1 px-3 py-2.5 text-left text-sm transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      <span className="block truncate font-medium text-zinc-900">
-                        {saved.account}
-                      </span>
-                      <span className="mt-0.5 block text-xs text-emerald-700">
-                        {isLoading ? "登录中..." : "点击快速登录"}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      disabled={submitting}
-                      onClick={() => handleRemoveSaved(saved.account)}
-                      className="shrink-0 border-l border-zinc-200 px-3 text-xs text-zinc-500 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-60"
-                      aria-label={`删除记住的账号 ${saved.account}`}
-                    >
-                      删除
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        ) : null}
-
-        <div className="card card-body h-fit">
-          <h3 className="text-sm font-semibold text-zinc-900">测试账号</h3>
-          <p className="mt-1 text-xs text-zinc-500">点击可快速填入账号密码</p>
-          <div className="mt-4 space-y-2">
-            {demoAccounts.map((demo) => (
-              <button
-                key={demo.account}
-                type="button"
-                onClick={() => fillDemo(demo)}
-                className="w-full rounded-xl border border-zinc-200 px-3 py-2.5 text-left text-sm transition hover:border-emerald-300 hover:bg-emerald-50"
+            return (
+              <div
+                key={saved.account}
+                className="flex items-stretch gap-2 rounded-xl border border-zinc-200 bg-white"
               >
-                <span className="font-medium text-zinc-900">{demo.role}</span>
-                <span className="mt-0.5 block text-xs text-zinc-500">
-                  {demo.account} / {demo.password}
-                </span>
-              </button>
-            ))}
-          </div>
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => void handleQuickLogin(saved)}
+                  className="min-w-0 flex-1 px-3 py-2.5 text-left text-sm transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <span className="block truncate font-medium text-zinc-900">
+                    {saved.account}
+                  </span>
+                  <span className="mt-0.5 block text-xs text-emerald-700">
+                    {isLoading ? "登录中..." : "点击快速登录"}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => handleRemoveSaved(saved.account)}
+                  className="shrink-0 border-l border-zinc-200 px-3 text-xs text-zinc-500 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-60"
+                  aria-label={`删除记住的账号 ${saved.account}`}
+                >
+                  删除
+                </button>
+              </div>
+            );
+          })}
         </div>
       </aside>
+    ) : null;
+
+  return (
+    <div
+      className={
+        quickLoginPanel
+          ? "mx-auto mt-8 grid max-w-4xl gap-6 lg:grid-cols-[1fr_360px]"
+          : "mx-auto mt-8 max-w-md"
+      }
+    >
+      {loginForm}
+      {quickLoginPanel}
     </div>
   );
 }
